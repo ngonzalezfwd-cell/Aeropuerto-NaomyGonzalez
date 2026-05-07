@@ -1,0 +1,50 @@
+/* Estilos generales para el Dashboard de Administración */
+.panel-admin {
+  animation: fadeIn 0.5s ease-out;
+}
+
+.tarjeta-tabla {
+  margin-top: 2rem;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+}
+
+.tabla-admin {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.tabla-admin th {
+  background-color: #f8fafc;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.fila-vuelo:hover {
+  background-color: #f1f5f9;
+}
+
+/* Estilos para el Modal */
+.modal-contenedor {
+  backdrop-filter: blur(4px);
+}
+
+.contenido-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+  border: none;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.rejilla-form {
+  gap: 1.5rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
