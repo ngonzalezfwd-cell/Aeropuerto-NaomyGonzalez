@@ -43,7 +43,7 @@ const Vuelo = sequelize.define('Vuelos', {
   }
 }, {
   tableName: 'Vuelos',
-  timestamps: false
+  timestamps: true
 });
 
 module.exports = Vuelo;

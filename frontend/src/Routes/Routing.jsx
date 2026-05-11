@@ -7,6 +7,8 @@ import AdminDashboard from '../pages/AdminDashboard'
 import ClientDashboard from '../pages/ClientDashboard'
 
 
+import EditFlight from '../pages/EditFlight'
+
 function Routing() {
   return (
     <div className='app'>
@@ -16,6 +18,8 @@ function Routing() {
             <Route path='/Register' element={<Register />} />
             <Route path='/Admin' element={<AdminDashboard />} />
             <Route path='/dashboard' element={<ClientDashboard />} />
+            <Route path='/AddFlight' element={<EditFlight />} />
+            <Route path='/EditFlight/:id' element={<EditFlight />} />
         </Routes>
     </div>
   )

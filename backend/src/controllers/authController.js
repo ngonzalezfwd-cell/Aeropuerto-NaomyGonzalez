@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 exports.Register = async (req, res) => {
+  console.log('DATOS RECIBIDOS EN REGISTRO:', req.body);
   try {
     const { Nombre, Correo, Contraseña, Rol } = req.body;
 
@@ -11,8 +12,8 @@ exports.Register = async (req, res) => {
       return res.status(400).json({ message: 'Los campos no pueden estar vacíos' });
     }
     
-    if (/[^a-zA-Z\s]/.test(Nombre)) {
-      return res.status(400).json({ message: 'El nombre solo puede contener letras' });
+    if (/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/.test(Nombre)) {
+      return res.status(400).json({ message: 'El nombre solo puede contener letras y espacios' });
     }
 
     if (!Correo.includes('@') || !Correo.includes('.')){
@@ -23,6 +24,7 @@ exports.Register = async (req, res) => {
     if (existeCorreo) {
       return res.status(400).json({ message: 'El correo ya está registrado' });
     }
+
     // Encriptar contraseña
     const contraseñaEncriptada = await bcrypt.hash(Contraseña, 10);
     
@@ -38,6 +40,7 @@ exports.Register = async (req, res) => {
       user: { id: user.ID_Usuario, Nombre: user.Nombre, Rol: user.Rol } 
     });
   } catch (error) {
+    console.error('ERROR EN REGISTRO:', error);
     res.status(500).json({ message: 'Error al registrar usuario', error: error.message });
   }
 };

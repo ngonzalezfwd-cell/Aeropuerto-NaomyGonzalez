@@ -21,6 +21,16 @@ exports.getFlightById = async (req, res) => {
 
 exports.createFlight = async (req, res) => {
   try {
+    const { Hora_salida, Hora_llegada, Capacidad, Precio } = req.body;
+
+    if (new Date(Hora_llegada) <= new Date(Hora_salida)) {
+      return res.status(400).json({ message: 'La hora de llegada debe ser posterior a la de salida' });
+    }
+
+    if (Capacidad <= 0 || Precio <= 0) {
+      return res.status(400).json({ message: 'Capacidad y Precio deben ser valores positivos' });
+    }
+
     const flight = await Vuelo.create(req.body);
     res.status(201).json({ message: 'Vuelo creado exitosamente', flight });
   } catch (error) {
@@ -30,8 +40,18 @@ exports.createFlight = async (req, res) => {
 
 exports.updateFlight = async (req, res) => {
   try {
+    const { Hora_salida, Hora_llegada, Capacidad, Precio } = req.body;
     const flight = await Vuelo.findByPk(req.params.id);
+    
     if (!flight) return res.status(404).json({ message: 'Vuelo no encontrado' });
+
+    if (Hora_salida && Hora_llegada && new Date(Hora_llegada) <= new Date(Hora_salida)) {
+      return res.status(400).json({ message: 'La hora de llegada debe ser posterior a la de salida' });
+    }
+
+    if ((Capacidad !== undefined && Capacidad <= 0) || (Precio !== undefined && Precio <= 0)) {
+      return res.status(400).json({ message: 'Capacidad y Precio deben ser valores positivos' });
+    }
     
     await flight.update(req.body);
     res.json({ message: 'Vuelo actualizado exitosamente', flight });

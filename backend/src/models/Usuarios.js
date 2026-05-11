@@ -8,7 +8,7 @@ const Usuario = sequelize.define('Usuarios', {
     autoIncrement: true
   },
   Nombre: {
-    type: DataTypes.STRING(20),
+    type: DataTypes.STRING(50),
     allowNull: false,
     unique: true
   },
@@ -31,7 +31,7 @@ const Usuario = sequelize.define('Usuarios', {
   }
 }, {
   tableName: 'Usuarios',
-  timestamps: false
+  timestamps: true
 });
 
 module.exports = Usuario;

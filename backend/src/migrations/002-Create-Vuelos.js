@@ -41,6 +41,16 @@ module.exports = {
        Precio: {
          type: Sequelize.DECIMAL(10, 2),
          allowNull: false
+       },
+       createdAt: {
+         allowNull: false,
+         type: Sequelize.DATE,
+         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+       },
+       updatedAt: {
+         allowNull: false,
+         type: Sequelize.DATE,
+         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
        }
      }, { tableName: 'Vuelos', timestamps: true });
   },

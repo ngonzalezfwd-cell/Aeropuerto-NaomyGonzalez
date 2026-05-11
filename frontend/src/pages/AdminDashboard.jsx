@@ -1,253 +1,211 @@
 import { useState, useEffect } from 'react';
 import api from '../services/api';
-import { Plus, Edit, Trash, Plane, MapPin, Calendar, Clock, DollarSign } from 'lucide-react';
+import { Plus, Edit, Trash, Plane, MapPin, Calendar, Clock, DollarSign, Search, Filter, Info, ChevronRight, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import './AdminDashboard.css';
 
+import { useNavigate } from 'react-router-dom';
+
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [vuelos, setVuelos] = useState([]);
-  const [modalAbierto, setModalAbierto] = useState(false);
-  const [vueloEditando, setVueloEditando] = useState(null);
-  const [datosForm, setDatosForm] = useState({
-    Codigo: '',
-    Origen: '',
-    Destino: '',
-    Hora_salida: '',
-    Hora_llegada: '',
-    Capacidad: '',
-    Precio: '',
-    Estado: 'Programado'
-  });
+  const [busqueda, setBusqueda] = useState('');
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     obtenerVuelos();
   }, []);
 
   const obtenerVuelos = async () => {
+    setCargando(true);
     try {
       const response = await api.get('/vuelos');
       setVuelos(response.data);
     } catch (err) {
       console.error('Error al obtener vuelos', err);
+    } finally {
+      setCargando(false);
     }
   };
 
-  const abrirModal = (vuelo = null) => {
-    if (vuelo) {
-      setVueloEditando(vuelo);
-      setDatosForm({
-        ...vuelo,
-        Hora_salida: new Date(vuelo.Hora_salida).toISOString().slice(0, 16),
-        Hora_llegada: new Date(vuelo.Hora_llegada).toISOString().slice(0, 16)
-      });
+  const irAEditar = (id = null) => {
+    if (id) {
+      navigate(`/EditFlight/${id}`);
     } else {
-      setVueloEditando(null);
-      setDatosForm({
-        Codigo: '',
-        Origen: '',
-        Destino: '',
-        Hora_salida: '',
-        Hora_llegada: '',
-        Capacidad: '',
-        Precio: '',
-        Estado: 'Programado'
-      });
-    }
-    setModalAbierto(true);
-  };
-
-  const guardarVuelo = async (e) => {
-    e.preventDefault();
-    try {
-      if (vueloEditando) {
-        await api.put(`/vuelos/${vueloEditando.ID_Vuelo}`, datosForm);
-      } else {
-        await api.post('/vuelos', datosForm);
-      }
-      setModalAbierto(false);
-      obtenerVuelos();
-    } catch (err) {
-      alert('Error al guardar el vuelo');
+      navigate('/AddFlight');
     }
   };
 
   const eliminarVuelo = async (id) => {
-    if (window.confirm('¿Estás seguro de eliminar este vuelo?')) {
+    if (window.confirm('¿Estás seguro de que deseas eliminar este vuelo permanentemente?')) {
       try {
         await api.delete(`/vuelos/${id}`);
         obtenerVuelos();
       } catch (err) {
-        alert('Error al eliminar');
+        alert('Error al eliminar el vuelo');
       }
     }
   };
 
+  const vuelosFiltrados = vuelos.filter(v => 
+    v.Codigo.toLowerCase().includes(busqueda.toLowerCase()) ||
+    v.Origen.toLowerCase().includes(busqueda.toLowerCase()) ||
+    v.Destino.toLowerCase().includes(busqueda.toLowerCase())
+  );
+
+  const stats = {
+    total: vuelos.length,
+    programados: vuelos.filter(v => v.Estado === 'Programado').length,
+    retrasados: vuelos.filter(v => v.Estado === 'Retrasado').length,
+    completados: vuelos.filter(v => v.Estado === 'Completado').length
+  };
+
   return (
     <div className="panel-admin">
-      <div className="encabezado flex justify-between items-center mb-8">
-        <div>
-          <h1 className="titulo text-3xl font-bold">Gestión de Vuelos</h1>
-          <p className="subtitulo text-text-muted">Administra los vuelos disponibles en el sistema</p>
+      <header className="admin-header">
+        <div className="header-info">
+          <h1 className="text-3xl font-bold text-slate-800">Panel de Control</h1>
+          <p className="text-slate-500">Gestión centralizada de operaciones de vuelo</p>
         </div>
-        <button onClick={() => abrirModal()} className="boton-principal btn btn-primary" id="btn-nuevo-vuelo">
-          <Plus className="h-5 w-5" />
-          Nuevo Vuelo
+        <button onClick={() => irAEditar()} className="btn-add-flight">
+          <Plus className="w-5 h-5" />
+          <span>Registrar Vuelo</span>
         </button>
-      </div>
+      </header>
 
-      <div className="tarjeta-tabla tarjeta overflow-hidden p-0" id="tabla-vuelos-admin">
-        <table className="tabla-admin w-full text-left">
-          <thead className="cabecera-tabla bg-slate-50 border-b border-border">
-            <tr>
-              <th className="px-6 py-4 font-semibold text-sm">Código</th>
-              <th className="px-6 py-4 font-semibold text-sm">Ruta</th>
-              <th className="px-6 py-4 font-semibold text-sm">Horario</th>
-              <th className="px-6 py-4 font-semibold text-sm">Precio</th>
-              <th className="px-6 py-4 font-semibold text-sm text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="cuerpo-tabla divide-y divide-border">
-            {vuelos.map((vuelo) => (
-              <tr key={vuelo.ID_Vuelo} className="fila-vuelo hover:bg-slate-50/50 transition-colors">
-                <td className="px-6 py-4 font-bold">{vuelo.Codigo}</td>
-                <td className="px-6 py-4">
-                  <div className="text-sm font-medium">{vuelo.Origen} → {vuelo.Destino}</div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="text-xs">{new Date(vuelo.Hora_salida).toLocaleString()}</div>
-                </td>
-                <td className="px-6 py-4 font-bold text-primary">${vuelo.Precio}</td>
-                <td className="px-6 py-4 text-right">
-                  <div className="flex justify-end gap-2">
-                    <button onClick={() => abrirModal(vuelo)} className="p-2 text-primary hover:bg-primary/10 rounded-lg" title="Editar">
-                      <Edit className="h-4 w-4" />
-                    </button>
-                    <button onClick={() => eliminarVuelo(vuelo.ID_Vuelo)} className="p-2 text-error hover:bg-error/10 rounded-lg" title="Eliminar">
-                      <Trash className="h-4 w-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Modal */}
-      <AnimatePresence>
-        {modalAbierto && (
-          <div className="modal-contenedor fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setModalAbierto(false)}
-              className="fondo-modal absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="contenido-modal relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden"
-              id="modal-formulario-vuelo"
-            >
-              <div className="px-8 py-6 border-b border-border bg-slate-50">
-                <h2 className="titulo-modal text-xl font-bold">{vueloEditando ? 'Editar Vuelo' : 'Crear Nuevo Vuelo'}</h2>
-              </div>
-              
-              <form onSubmit={guardarVuelo} className="p-8" id="form-vuelo">
-                <div className="rejilla-form grid grid-cols-2 gap-6">
-                  <div className="grupo-input">
-                    <label>Código de Vuelo</label>
-                    <input 
-                      type="text" 
-                      value={datosForm.Codigo} 
-                      onChange={(e) => setDatosForm({...datosForm, Codigo: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Precio</label>
-                    <input 
-                      type="number" 
-                      value={datosForm.Precio} 
-                      onChange={(e) => setDatosForm({...datosForm, Precio: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Origen</label>
-                    <input 
-                      type="text" 
-                      value={datosForm.Origen} 
-                      onChange={(e) => setDatosForm({...datosForm, Origen: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Destino</label>
-                    <input 
-                      type="text" 
-                      value={datosForm.Destino} 
-                      onChange={(e) => setDatosForm({...datosForm, Destino: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Salida</label>
-                    <input 
-                      type="datetime-local" 
-                      value={datosForm.Hora_salida} 
-                      onChange={(e) => setDatosForm({...datosForm, Hora_salida: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Llegada</label>
-                    <input 
-                      type="datetime-local" 
-                      value={datosForm.Hora_llegada} 
-                      onChange={(e) => setDatosForm({...datosForm, Hora_llegada: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Capacidad</label>
-                    <input 
-                      type="number" 
-                      value={datosForm.Capacidad} 
-                      onChange={(e) => setDatosForm({...datosForm, Capacidad: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="grupo-input">
-                    <label>Estado</label>
-                    <select 
-                      className="input-estilo w-full p-3 rounded-xl border border-border"
-                      value={datosForm.Estado} 
-                      onChange={(e) => setDatosForm({...datosForm, Estado: e.target.value})}
-                    >
-                      <option value="Programado">Programado</option>
-                      <option value="Retrasado">Retrasado</option>
-                      <option value="Cancelado">Cancelado</option>
-                      <option value="Completado">Completado</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="pie-modal flex justify-end gap-4 mt-8 pt-6 border-t border-border">
-                  <button type="button" onClick={() => setModalAbierto(false)} className="btn bg-slate-100 hover:bg-slate-200" id="btn-cancelar-modal">
-                    Cancelar
-                  </button>
-                  <button type="submit" className="boton-principal btn btn-primary" id="btn-guardar-vuelo">
-                    {vueloEditando ? 'Actualizar' : 'Crear'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
+      <section className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon bg-blue-100 text-blue-600"><Plane /></div>
+          <div className="stat-content">
+            <span className="stat-label">Total Vuelos</span>
+            <span className="stat-value">{stats.total}</span>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon bg-green-100 text-green-600"><Calendar /></div>
+          <div className="stat-content">
+            <span className="stat-label">Programados</span>
+            <span className="stat-value">{stats.programados}</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon bg-amber-100 text-amber-600"><Clock /></div>
+          <div className="stat-content">
+            <span className="stat-label">Retrasados</span>
+            <span className="stat-value">{stats.retrasados}</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon bg-purple-100 text-purple-600"><DollarSign /></div>
+          <div className="stat-content">
+            <span className="stat-label">Ingresos Potenciales</span>
+            <span className="stat-value">${vuelos.reduce((acc, v) => acc + parseFloat(v.Precio), 0).toLocaleString()}</span>
+          </div>
+        </div>
+      </section>
+
+      <main className="content-area">
+        <div className="table-controls">
+          <div className="search-wrapper">
+            <Search className="search-icon" />
+            <input 
+              type="text" 
+              placeholder="Buscar por código, origen o destino..." 
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              className="search-input"
+            />
+          </div>
+          <button className="btn-filter">
+            <Filter className="w-4 h-4" />
+            Filtrar
+          </button>
+        </div>
+
+        <div className="table-container shadow-sm border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <table className="w-full">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Vuelo</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Ruta</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Horario</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Precio</th>
+                <th className="px-6 py-4 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              <AnimatePresence>
+                {cargando ? (
+                  <tr>
+                    <td colSpan="6" className="px-6 py-12 text-center">
+                      <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+                      <p className="mt-4 text-slate-500">Cargando flota de vuelos...</p>
+                    </td>
+                  </tr>
+                ) : vuelosFiltrados.length > 0 ? (
+                  vuelosFiltrados.map((vuelo) => (
+                    <motion.tr 
+                      key={vuelo.ID_Vuelo}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="hover:bg-slate-50/50 transition-colors group"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                            {vuelo.Codigo.substring(0, 2)}
+                          </div>
+                          <span className="font-bold text-slate-700">{vuelo.Codigo}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="text-sm font-semibold text-slate-700">{vuelo.Origen}</span>
+                          <span className="text-xs text-slate-400 flex items-center gap-1">
+                            <ChevronRight className="w-3 h-3" /> {vuelo.Destino}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="text-sm text-slate-600">{new Date(vuelo.Hora_salida).toLocaleDateString()}</span>
+                          <span className="text-xs font-medium text-slate-400">{new Date(vuelo.Hora_salida).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`badge-status status-${vuelo.Estado.toLowerCase()}`}>
+                          {vuelo.Estado}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 font-bold text-slate-800">
+                        ${parseFloat(vuelo.Precio).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button onClick={() => irAEditar(vuelo.ID_Vuelo)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Editar">
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button onClick={() => eliminarVuelo(vuelo.ID_Vuelo)} className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="Eliminar">
+                            <Trash className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </motion.tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
+                      No se encontraron vuelos que coincidan con la búsqueda.
+                    </td>
+                  </tr>
+                )}
+              </AnimatePresence>
+            </tbody>
+          </table>
+        </div>
+      </main>
     </div>
   );
 };

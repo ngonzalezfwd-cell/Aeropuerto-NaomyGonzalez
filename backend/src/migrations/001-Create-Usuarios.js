@@ -9,7 +9,7 @@ module.exports = {
           autoIncrement: true
         },
         Nombre: {
-          type: Sequelize.STRING(20),
+          type: Sequelize.STRING(50),
           allowNull: false,
           unique: true
         },
@@ -22,13 +22,23 @@ module.exports = {
           }
         },
         Contraseña: {
-          type: Sequelize.STRING(50),
+          type: Sequelize.STRING(255),
           allowNull: false
         },
         Rol: {
           type: Sequelize.ENUM('Admin', 'Cliente'),
           defaultValue: 'Cliente',
           allowNull: false
+        },
+        createdAt: {
+          allowNull: false,
+          type: Sequelize.DATE,
+          defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+        },
+        updatedAt: {
+          allowNull: false,
+          type: Sequelize.DATE,
+          defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
         }
     },
     { tableName: 'Usuarios', timestamps: true }
